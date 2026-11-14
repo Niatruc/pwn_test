@@ -2152,7 +2152,27 @@ typedef struct {
         ```
 
         * 默认不支持多会话, 若要远程登录, 需先注销原登录账户. 
-    * 系统装个tightvncserver
+    * `vnc`
+        * ubuntu(作为服务端): 
+        ```sh
+            apt install tigervnc-standalone-server
+
+            vncpasswd # 会在`~/.vnc`目录下生成一个passwd文件
+
+            cd ~/.vnc
+            vim xstartup # 敲入以下内容
+                #!/bin/sh
+                # Start Gnome 3 Desktop 
+                [ -x /etc/vnc/xstartup ] && exec /etc/vnc/xstartup
+                [ -r $HOME/.Xresources ] && xrdb $HOME/.Xresources
+                vncconfig -iconic &
+                dbus-launch --exit-with-session gnome-session &
+
+            # 
+            vncserver -localhost no
+        ```
+        * 客户端: 
+            * windows: 安装[tightvnc](https://www.tightvnc.com/download/)
 * 桌面系统
     * 参考
         * [为云服务器添加图形化桌面并通过VNC连接](https://xdcsy.github.io/Text/Section0032.xhtml)
