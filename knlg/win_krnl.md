@@ -1540,10 +1540,44 @@
 * `ZwOpenProcess(&hProcess, PROCESS_ALL_ACCESS, &objAttr, &cliendId)`: 根据进程id获取进程句柄. 
     * `objAttr`: 可设为`{0}`. 
     * `clientId`: `CLIENT_ID`结构体变量. 其中`UniqueProcess`设为进程id, `UniqueThread`可设为0. 
-* `PsSetCreateProcessNotifyEx`: 设置进程启动和退出的监控回调
+* `NTSTATUS PsSetCreateProcessNotifyRoutineEx(PCREATE_PROCESS_NOTIFY_ROUTINE_EX NotifyRoutine, BOOLEAN Remove);`: 设置进程启动和退出的监控回调
     * 注: 需要在项目的 `属性` -> `链接器` -> `命令行` 加上`/INTEGRITYCHECK`选项, 否则该函数会返回`STATUS_ACCESS_DENIED`
+* `NTSTATUS ObRegisterCallbacks(POB_CALLBACK_REGISTRATION CallbackRegistration, PVOID *RegistrationHandle);`: 为线程, 进程, 桌面句柄的一些操作设置回调例程列表. 
+    * 注: 同上需要`/INTEGRITYCHECK`, 其会在 PE 头里加上 `IMAGE_DLLCHARACTERISTICS_FORCE_INTEGRITY` 标志. 
+    ```cpp
+    typedef struct _OB_CALLBACK_REGISTRATION {
+        USHORT                    Version;
+        USHORT                    OperationRegistrationCount; // OperationRegistration 数组项数
+        UNICODE_STRING            Altitude; // 海拔(决定加载次序, 同minifilter的海拔)
+        PVOID                     RegistrationContext; // 上下文, 这块内容在回调函数被调用时可获取并操作
+        OB_OPERATION_REGISTRATION *OperationRegistration; // 数组
+    } OB_CALLBACK_REGISTRATION, *POB_CALLBACK_REGISTRATION;
+
+    typedef struct _OB_OPERATION_REGISTRATION {
+        POBJECT_TYPE                *ObjectType; // PsProcessType, PsThreadType, ExDesktopObjectType 
+        OB_OPERATION                Operations; // OB_OPERATION_HANDLE_CREATE, OB_OPERATION_HANDLE_DUPLICATE (可组合)
+        POB_PRE_OPERATION_CALLBACK  PreOperation; // Pre回调(ObjectPreCallback)
+        POB_POST_OPERATION_CALLBACK PostOperation; // Post回调(ObjectPostCallback)
+    } OB_OPERATION_REGISTRATION, *POB_OPERATION_REGISTRATION;
+
+    // Pre回调
+    POB_PRE_OPERATION_CALLBACK PobPreOperationCallback;
+    OB_PREOP_CALLBACK_STATUS PobPreOperationCallback(
+        [in] PVOID RegistrationContext,
+        [in] POB_PRE_OPERATION_INFORMATION OperationInformation
+    ); 
+
+    // Post回调
+    POB_POST_OPERATION_CALLBACK PobPostOperationCallback;
+    VOID PobPostOperationCallback(
+        [in] PVOID RegistrationContext,
+        [in] POB_POST_OPERATION_INFORMATION OperationInformation
+    ); 
+
+    ```
 
 # 内存
+
 * [官方文档](https://docs.microsoft.com/en-us/windows-hardware/drivers/kernel/managing-memory-for-drivers)
 * 内存分配: 
     * PagedPool
