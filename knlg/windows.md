@@ -965,6 +965,47 @@
             * `shift + f10`进入cmd, 运行`oobe\bypassnro.cmd`.
             * 电脑重启并再次进入开机向导(但是老版本的向导), 这是在网络设置界面会多一个`我没有Internet连接`的选项, 点击该选项继续后序操作即可. 
 
+# 制作WinPE
+* 下载 windows adk 和 ADKWinPEAddons
+* 运行`部署和映像工具环境`. 
+* 往 PE 里加 PowerShell. 顺序不要改：WMI → NetFx → Scripting → PowerShell
+
+```bat
+dism /Mount-Image /ImageFile:"C:\WinPE_amd64\media\sources\boot.wim" /Index:1 /MountDir:"C:\WinPE_amd64\mount"
+
+set OC=D:\Windows Kits\10\Assessment and Deployment Kit\Windows Preinstallation Environment\amd64\WinPE_OCs
+
+dism /Image:"C:\WinPE_amd64\mount" /Add-Package /PackagePath:"%OC%\WinPE-WMI.cab"
+dism /Image:"C:\WinPE_amd64\mount" /Add-Package /PackagePath:"%OC%\WinPE-NetFx.cab"
+dism /Image:"C:\WinPE_amd64\mount" /Add-Package /PackagePath:"%OC%\WinPE-Scripting.cab"
+dism /Image:"C:\WinPE_amd64\mount" /Add-Package /PackagePath:"%OC%\WinPE-PowerShell.cab"
+dism /Image:"C:\WinPE_amd64\mount" /Add-Package /PackagePath:"%OC%\WinPE-DismCmdlets.cab"
+dism /Image:"C:\WinPE_amd64\mount" /Add-Package /PackagePath:"%OC%\WinPE-StorageWMI.cab"
+
+dism /Image:"C:\WinPE_amd64\mount" /Add-Package /PackagePath:"%OC%\zh-cn\WinPE-WMI_zh-cn.cab"
+dism /Image:"C:\WinPE_amd64\mount" /Add-Package /PackagePath:"%OC%\zh-cn\WinPE-NetFx_zh-cn.cab"
+dism /Image:"C:\WinPE_amd64\mount" /Add-Package /PackagePath:"%OC%\zh-cn\WinPE-Scripting_zh-cn.cab"
+dism /Image:"C:\WinPE_amd64\mount" /Add-Package /PackagePath:"%OC%\zh-cn\WinPE-PowerShell_zh-cn.cab"
+dism /Image:"C:\WinPE_amd64\mount" /Add-Package /PackagePath:"%OC%\zh-cn\WinPE-DismCmdlets_zh-cn.cab"
+dism /Image:"C:\WinPE_amd64\mount" /Add-Package /PackagePath:"%OC%\zh-cn\WinPE-StorageWMI_zh-cn.cab"
+
+mkdir "C:\WinPE_amd64\mount\Yuandian"
+xcopy /E /I /Y "C:\Users\zbh\Desktop\脚本\PeUninstallYuandian\*" "C:\WinPE_amd64\mount\Yuandian\"
+
+rem 提交并卸载
+dism /Unmount-Image /MountDir:"C:\WinPE_amd64\mount" /Commit
+```
+
+* 装到U盘中
+  * 先看盘符: `wmic logicaldisk get deviceid,description,size,volumename`
+  * (假设为F盘)确认后会清空盘符: `MakeWinPEMedia /UFD C:\WinPE_amd64 F:`
+  * 注: 因为MakeWinPEMedia会把分区格式化为FAT32, 这个分区放不了大于4G的文件, 所以应先把U盘分出一个2G的区安装WinPE, 另一个分区格式化为NTFS, 用于放iso等大文件. 
+
+* 通过WinPE装系统
+  * `powershell Mount-DiskImage -ImagePath "E:\win10.iso"`, 然后会出现新盘符(比如`F:`)
+  * `F:\setup.exe`
+
+
 # 杂项
 * 重命名文件卡死的解决方法(以及删文件时卡在99%很长时间)
     * `sfc /scannow`: 系统会开始扫描受损的文件然后修复. 参考: https://www.bilibili.com/read/cv8178838
